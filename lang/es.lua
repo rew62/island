@@ -1,0 +1,47 @@
+-- Español
+return {
+  months = {"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+            "agosto", "septiembre", "octubre", "noviembre", "diciembre"},
+  days = {"domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"},
+  days_short = {"Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"},
+  am = "a. m.",
+  pm = "p. m.",
+  today = "Hoy",
+
+  hardware = "Monitor de hardware",
+  cpu = "CPU",
+  ram = "RAM",
+  gpu = "GPU",
+  net_up = "SUBIDA",
+  net_down = "BAJADA",
+  disk = "DISCO",
+  not_available = "n/d",
+
+  weather = "Tiempo",
+  wind = "Viento",
+  feels_like = "Sensación",
+  humidity = "Humedad",
+  updated_hours = "Actualizado hace %d h",
+  weather_waiting = "Consultando el tiempo…",
+  weather_missing = "Tiempo no disponible",
+  weather_retry = "Se reintentará en unos minutos",
+
+  nothing_playing = "Nada en reproducción",
+  start_player = "Abre Audacious o Pianobar",
+  press_play = "Pulsa reproducir para continuar",
+  unknown_title = "Título desconocido",
+  live = "EN VIVO",
+
+  conditions = {
+    [0] = "Despejado", [1] = "Mayormente despejado", [2] = "Parcialmente nublado", [3] = "Cubierto",
+    [45] = "Niebla", [48] = "Niebla helada",
+    [51] = "Llovizna ligera", [53] = "Llovizna", [55] = "Llovizna intensa",
+    [56] = "Llovizna helada", [57] = "Llovizna helada",
+    [61] = "Lluvia ligera", [63] = "Lluvia", [65] = "Lluvia intensa",
+    [66] = "Lluvia helada", [67] = "Lluvia helada",
+    [71] = "Nieve ligera", [73] = "Nieve", [75] = "Nieve intensa", [77] = "Granos de nieve",
+    [80] = "Chubascos ligeros", [81] = "Chubascos", [82] = "Chubascos intensos",
+    [85] = "Chubascos de nieve", [86] = "Chubascos de nieve intensos",
+    [95] = "Tormenta", [96] = "Tormenta con granizo", [99] = "Tormenta con granizo",
+  },
+}
