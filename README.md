@@ -110,6 +110,8 @@ In the pill, the red dot is upload and the green one below it is download. Each 
 
 English and Spanish are included; other systems get English. To add a language, copy `lang/en.lua` to its two-letter code, such as `lang/fr.lua`, and translate the text. Anything left out appears in English. The default font covers Latin, Greek and Cyrillic; other scripts need a different `font`, and right-to-left or joined scripts won't draw correctly.
 
+Translations are welcome: open a pull request with your `lang/xx.lua`, or open an issue to ask for a language.
+
 ### Auto-close
 
 Auto-close after the mouse leaves is currently off. To turn it on, uncomment the `S.idle_close` line in `island.lua`.
