@@ -1,7 +1,9 @@
 #!/bin/sh
 # Player state, cover art and controls for the island. Always run detached.
 #   music.sh poll                                    -> $CACHE/music.state
-#   music.sh art GEN KIND LOCATION RAWTITLE          -> $CACHE/cover-GEN.png (+ .album)
+#   music.sh art GEN KIND LOCATION RAWTITLE [PLAYER [ARTIST]]
+#                                                    -> $CACHE/cover-GEN.png (+ .album)
+#     ARTIST, when given, allows an online search for a song with no cover.
 #   music.sh ctl audacious|pianobar|mpris prev|play|next [PLAYER]
 CACHE="$HOME/.cache/conky-island"
 PIANO="$HOME/.config/pianobar"
@@ -25,9 +27,11 @@ poll() {
         fi
         # Every other player that speaks MPRIS (Spotify, browsers, VLC...), one
         # line each. Audacious is read above, with more detail about streams.
+        # Some players (Elisa) send the cover itself as a data: URL, often over
+        # 100 KB, too long to pass on: trunc() keeps just its start.
         if command -v playerctl >/dev/null; then
             echo mpris
-            timeout 3 playerctl -a -i audacious metadata --format "{{playerInstance}}$TAB{{status}}$TAB{{title}}$TAB{{artist}}$TAB{{album}}$TAB{{mpris:length}}$TAB{{position}}$TAB{{mpris:artUrl}}$TAB{{xesam:url}}" 2>/dev/null
+            timeout 3 playerctl -a -i audacious metadata --format "{{playerInstance}}$TAB{{status}}$TAB{{title}}$TAB{{artist}}$TAB{{album}}$TAB{{mpris:length}}$TAB{{position}}$TAB{{trunc(mpris:artUrl, 2000)}}$TAB{{xesam:url}}" 2>/dev/null
         fi
     } >"$tmp"
     mv -f "$tmp" "$CACHE/music.state"
@@ -67,7 +71,7 @@ radio_paradise() {
 }
 
 art() {
-    gen=$1 kind=$2 where=$3 title=$4
+    gen=$1 kind=$2 where=$3 title=$4 player=$5 artist=$6
     find "$CACHE" -maxdepth 1 \( -name 'cover-*' -o -name 'rp-*' \) ! -name "*-$gen.*" -delete
     case "$kind" in
         pianobar) [ -f "$PIANO/coverArt.jpg" ] && { sleep 1; make_png "$PIANO/coverArt.jpg"; } ;;
@@ -88,12 +92,52 @@ art() {
                 file://*)
                     found=$(python3 -I -c 'import sys,urllib.parse as u; print(u.unquote(sys.argv[1][7:]))' "$where")
                     [ -f "$found" ] && make_png "$found" ;;
+                # A cover sent as a data: URL (Elisa's embedded art) is left to
+                # the online search below, for one method everywhere. To use the
+                # embedded cover instead, uncomment this:
+                # data:*)
+                #     dl="$CACHE/cover-$gen.download"
+                #     [ -n "$player" ] && timeout 3 playerctl -p "$player" metadata mpris:artUrl 2>/dev/null |
+                #         sed -n '1s/^data:[^,]*;base64,//p' | base64 -d >"$dl" 2>/dev/null &&
+                #         [ -s "$dl" ] && make_png "$dl"
+                #     rm -f "$dl" ;;
                 https://*)
                     dl="$CACHE/cover-$gen.download"
                     curl -s -f -m 10 "$where" -o "$dl" && make_png "$dl"
                     rm -f "$dl" ;;
             esac ;;
     esac
+    case "$kind" in file|mpris)
+        [ -f "$CACHE/cover-$gen.png" ] || online "$artist" "$title" ;;
+    esac
+}
+
+# A song with no cover of its own: Apple's iTunes search, by artist and title.
+# Each answer, found or not, is kept in $CACHE/art, so a song is looked up once
+# (a miss is tried again after a week).
+online() {
+    [ -n "$1" ] && [ -n "$2" ] && command -v jq >/dev/null || return 0
+    mkdir -p "$CACHE/art"
+    key=$(printf '%s|%s' "$(norm "$1")" "$(norm "$2")" | md5sum | cut -c1-32)
+    saved="$CACHE/art/$key.jpg"
+    if [ -f "$saved" ]; then make_png "$saved"; return 0; fi
+    [ -n "$(find "$CACHE/art" -name "$key.none" -mtime -7 2>/dev/null)" ] && return 0
+    current || return 0
+    json="$CACHE/cover-$gen.json" dl="$CACHE/cover-$gen.download"
+    if curl -s -f -m 10 -G https://itunes.apple.com/search --data-urlencode "term=$1 $2" \
+            -d media=music -d entity=song -d limit=10 -o "$json"; then
+        # The first result by the same artist, its cover at 600 px.
+        url=$(jq -r --arg a "$(norm "$1")" '[.results[]?
+                | ((.artistName // "") | ascii_downcase | gsub("[^a-z0-9]"; "")) as $n
+                | select($n != "" and (($n | contains($a)) or ($a | contains($n))))]
+                | .[0].artworkUrl100 // "" | sub("/100x100bb"; "/600x600bb")' "$json" 2>/dev/null)
+        case "$url" in
+            https://*) curl -s -f -m 10 "$url" -o "$dl" && make_png "$dl" ;;
+            *) : >"$CACHE/art/$key.none" ;;
+        esac
+    fi
+    [ -f "$CACHE/cover-$gen.png" ] && convert "$CACHE/cover-$gen.png" -background black -flatten -quality 88 "$saved" 2>/dev/null
+    rm -f "$json" "$dl"
 }
 
 ctl() {

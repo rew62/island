@@ -23,6 +23,7 @@ return {
   theme = "auto",              -- or "dark", "light"
   network_dots = true,         -- in the pill: red upload, green download
   music_bars = true,           -- music view: bars from the actual sound (needs cava)
+  online_covers = true,        -- music view: look up a missing cover online (iTunes search)
 
   accent = {0.31, 0.76, 0.97},
   background = {0.045, 0.05, 0.07},

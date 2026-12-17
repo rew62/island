@@ -41,7 +41,7 @@ Clicks outside the visible pill or card pass through to the desktop.
 - `xdotool`, to save the position
 - Optional, for `theme = "auto"`: Pillow (`python3-pil`), `xwininfo` and `xrandr`
 
-For the music view: ImageMagick (`convert`); `audtool` for Audacious; `playerctl` for other players (Spotify, browsers, VLC and anything else that supports MPRIS) and for Audacious's embedded cover art; `curl` for online covers, plus `jq` for Radio Paradise's; and optionally `cava`, for bars that follow the sound.
+For the music view: ImageMagick (`convert`); `audtool` for Audacious; `playerctl` (2.4 or later) for other players (Spotify, browsers, VLC and anything else that supports MPRIS) and for Audacious's embedded cover art; `curl` and `jq` for online covers; and optionally `cava`, for bars that follow the sound.
 
 ## Running it
 
@@ -93,6 +93,7 @@ Edit `settings.lua`, then run `./island.sh`.
 | `theme` | `"auto"` (by the wallpaper, or on Wayland by the desktop's preference), `"dark"` or `"light"`; see below |
 | `network_dots` | `true` or `false`: the network dots in the pill |
 | `music_bars` | `true` or `false`: in the music view, bars that follow the sound (needs `cava`; without it, a simple animation) |
+| `online_covers` | `true` or `false`: when a song has no cover image file or web link, look one up online by artist and title |
 | `accent`, `background` | Colours in dark mode |
 | `light_accent`, `light_background` | Colours in light mode |
 | `opacity`, `font` | Appearance in both |
@@ -121,7 +122,7 @@ Auto-close after the mouse leaves is currently off. To turn it on, uncomment the
 
 - **GPU:** usage is read from `gpu_busy_percent`, which the amdgpu driver provides. Other cards show "n/a".
 - **Pianobar:** track details come from `~/.cache/conky/pianobar-widget.status`, written by the bridge script in WindingRingsColorPianobar, which must be running. The buttons need a control FIFO at `~/.config/pianobar/ctl`. Pianobar has no "previous".
-- **Network use:** weather comes from [Open-Meteo](https://open-meteo.com). With `location = "auto"`, an IP lookup service (ipinfo.io, or ipapi.co as a fallback, both over HTTPS) is also contacted. With `units = "auto"` and coordinates as the location, so is bigdatacloud.net, to find the country. Radio Paradise is contacted only while one of its streams plays and the card is open. A player's online cover (Spotify's, for example) is downloaded over HTTPS when its song changes while the card is open.
+- **Network use:** weather comes from [Open-Meteo](https://open-meteo.com). With `location = "auto"`, an IP lookup service (ipinfo.io, or ipapi.co as a fallback, both over HTTPS) is also contacted. With `units = "auto"` and coordinates as the location, so is bigdatacloud.net, to find the country. Radio Paradise is contacted only while one of its streams plays and the card is open. A player's online cover (Spotify's, for example) is downloaded over HTTPS when its song changes while the card is open. With `online_covers = true`, a song with no cover image file or web link (for MPRIS players, a cover embedded in the song file is not used) has its artist and title sent to Apple's iTunes search, over HTTPS, the first time it plays on the open card; the answer is kept in `~/.cache/conky-island/art`, so each song is looked up once.
 - **Sound levels:** while a song plays on the open music view, `cava` listens to the sound output to measure twelve levels for the bars. Nothing is recorded, saved or sent; cava stops within a few seconds of pausing, changing view or closing the card. Its frames go to `$XDG_RUNTIME_DIR/conky-island`, in memory.
 - **Cache and logs:** `~/.cache/conky-island`. Look in `island.log` and `mirage.log` there if something is wrong.
 

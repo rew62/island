@@ -2,7 +2,7 @@
 -- one playing wins, else the first one paused. scripts/music.sh talks to the
 -- players in the background; this reads what it leaves in the cache.
 local M = {}
-local D, SCRIPT, BARS, CACHE, RUN, SHOW_BARS
+local D, SCRIPT, BARS, CACHE, RUN, SHOW_BARS, ONLINE
 local polled, read_at = -1e9, -1e9
 local song = {state = "none"}
 local cover = {key = nil, gen = nil, surface = nil, album = nil}
@@ -17,6 +17,8 @@ function M.setup(draw, dir, cache, settings)
   -- Frames are written many times a second, so they go to memory, not disk.
   RUN = (os.getenv("XDG_RUNTIME_DIR") or cache) .. "/conky-island"
   SHOW_BARS = not settings or settings.music_bars ~= false
+  -- A song with no cover of its own may be looked up online by artist and title.
+  ONLINE = not settings or settings.online_covers ~= false
 end
 
 local function clean(s) return (tostring(s or ""):gsub("%c", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
@@ -69,8 +71,15 @@ function M.mpris(line)
                  where = clean(f[8]), raw = title, stream = length <= 0}
   if entry.title == "" then
     entry.title = decode((url:gsub("[?#].*$", "")):match("([^/]+)$") or "")
-    if entry.title == "" then entry.title = D.words.unknown_title end
   end
+  -- Untagged files arrive as "Artist - Title.mp3" (Elisa sends the file name as
+  -- the title): split it, for the card and for the cover search.
+  if entry.artist == "" and url:match("^file://") then
+    local name = entry.title:gsub("%.%a[%w]?[%w]?[%w]?[%w]?$", "")
+    local who, what = name:match("^(.-)%s+%-%s+(.+)$")
+    if who and who ~= "" then entry.artist, entry.title, entry.raw = who, what, what end
+  end
+  if entry.title == "" then entry.title = D.words.unknown_title end
   if entry.album == "" then entry.album = player_name(instance) end
   return entry
 end
@@ -130,7 +139,7 @@ local function update_cover()
     local f = io.open(CACHE .. "/cover.gen", "w")
     if f then f:write(cover.gen, "\n") f:close() end
     local kind = (song.source == "pianobar" or song.source == "mpris") and song.source or song.stream and "stream" or "file"
-    run("art", cover.gen, kind, song.where, song.raw)
+    run("art", cover.gen, kind, song.where, song.raw, song.player or "", ONLINE and song.artist or "")
   elseif not cover.surface then
     local path = CACHE .. "/cover-" .. cover.gen
     cover.album = cover.album or D.first_line(path .. ".album")
