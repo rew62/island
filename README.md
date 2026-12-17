@@ -13,7 +13,7 @@ Closed, it is a small pill with the weather, time and temperature. Click it and 
 | Calendar | Today, and the month with today marked; arrows show other months |
 | System | CPU, RAM, GPU, disk, and network up and down |
 | Weather | Conditions, temperature, wind, feels-like and humidity |
-| Music | Cover, track, progress and controls for Audacious or Pianobar |
+| Music | Cover, track, progress and controls for Audacious, Pianobar or any MPRIS player (Spotify, browsers, VLC…), with bars that follow the sound |
 
 > Runs on X11 and Wayland. `island.sh` picks the right version for your session; see [Wayland](#wayland) for what differs there.
 
@@ -41,7 +41,7 @@ Clicks outside the visible pill or card pass through to the desktop.
 - `xdotool`, to save the position
 - Optional, for `theme = "auto"`: Pillow (`python3-pil`), `xwininfo` and `xrandr`
 
-For the music view: `audtool`, ImageMagick (`convert`), and optionally `playerctl` for embedded cover art, and `curl` and `jq` for Radio Paradise covers.
+For the music view: ImageMagick (`convert`); `audtool` for Audacious; `playerctl` for other players (Spotify, browsers, VLC and anything else that supports MPRIS) and for Audacious's embedded cover art; `curl` for online covers, plus `jq` for Radio Paradise's; and optionally `cava`, for bars that follow the sound.
 
 ## Running it
 
@@ -92,6 +92,7 @@ Edit `settings.lua`, then run `./island.sh`.
 | `first_view` | 1 calendar, 2 system, 3 weather, 4 music |
 | `theme` | `"auto"` (by the wallpaper, or on Wayland by the desktop's preference), `"dark"` or `"light"`; see below |
 | `network_dots` | `true` or `false`: the network dots in the pill |
+| `music_bars` | `true` or `false`: in the music view, bars that follow the sound (needs `cava`; without it, a simple animation) |
 | `accent`, `background` | Colours in dark mode |
 | `light_accent`, `light_background` | Colours in light mode |
 | `opacity`, `font` | Appearance in both |
@@ -120,7 +121,8 @@ Auto-close after the mouse leaves is currently off. To turn it on, uncomment the
 
 - **GPU:** usage is read from `gpu_busy_percent`, which the amdgpu driver provides. Other cards show "n/a".
 - **Pianobar:** track details come from `~/.cache/conky/pianobar-widget.status`, written by the bridge script in WindingRingsColorPianobar, which must be running. The buttons need a control FIFO at `~/.config/pianobar/ctl`. Pianobar has no "previous".
-- **Network use:** weather comes from [Open-Meteo](https://open-meteo.com). With `location = "auto"`, an IP lookup service (ipinfo.io, or ipapi.co as a fallback, both over HTTPS) is also contacted. With `units = "auto"` and coordinates as the location, so is bigdatacloud.net, to find the country. Radio Paradise is contacted only while one of its streams plays and the card is open.
+- **Network use:** weather comes from [Open-Meteo](https://open-meteo.com). With `location = "auto"`, an IP lookup service (ipinfo.io, or ipapi.co as a fallback, both over HTTPS) is also contacted. With `units = "auto"` and coordinates as the location, so is bigdatacloud.net, to find the country. Radio Paradise is contacted only while one of its streams plays and the card is open. A player's online cover (Spotify's, for example) is downloaded over HTTPS when its song changes while the card is open.
+- **Sound levels:** while a song plays on the open music view, `cava` listens to the sound output to measure twelve levels for the bars. Nothing is recorded, saved or sent; cava stops within a few seconds of pausing, changing view or closing the card. Its frames go to `$XDG_RUNTIME_DIR/conky-island`, in memory.
 - **Cache and logs:** `~/.cache/conky-island`. Look in `island.log` and `mirage.log` there if something is wrong.
 
 ## Files
@@ -135,6 +137,7 @@ Auto-close after the mouse leaves is currently off. To turn it on, uncomment the
 | `lib/` | Drawing helpers, the light and dark colours (`theme.lua`) and one file per view |
 | `scripts/mirage.py` | Weather fetching, the click region and the wallpaper check |
 | `scripts/music.sh` | Player state, cover art and controls |
+| `scripts/bars.sh` | Sound levels for the music view's bars, from cava |
 | `wayland/` | Window and adapter for Wayland |
 
 ## Credits and licences
@@ -142,7 +145,7 @@ Auto-close after the mouse leaves is currently off. To turn it on, uncomment the
 This project builds on other people's work:
 
 - **Conky-Mirage** by [alexsson](https://github.com/alexsson-xexpanderx), from [Conky-themes](https://github.com/alexsson-xexpanderx/Conky-themes). `scripts/mirage.py` comes from it, modified here for automatic units and languages, and the weather icons, shapes, text helpers and system readings in `lib/draw.lua` and `lib/system.lua` are adapted from it. Its author gave permission to publish this modified version (December 2026). That repository has no licence, so its author keeps all other rights.
-- **WindingRingsColorPianobar** by [Wolvrik](https://github.com/wolvrik-v1), from [conky-configs](https://github.com/wolvrik-v1/conky-configs). The music view (`lib/music.lua`, `scripts/music.sh`) is adapted from a version of it extended by rew62 with Audacious and Radio Paradise support. Most of that repository is MIT, but its author releases this widget's Lua under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/): credit, non-commercial use only, and share adaptations under the same terms.
+- **WindingRingsColorPianobar** by [Wolvrik](https://github.com/wolvrik-v1), from [conky-configs](https://github.com/wolvrik-v1/conky-configs). The music view (`lib/music.lua`, `scripts/music.sh`) is adapted from a version of it extended by rew62 with Audacious, Radio Paradise and MPRIS support. Most of that repository is MIT, but its author releases this widget's Lua under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/): credit, non-commercial use only, and share adaptations under the same terms.
 - **Air Clock** and **Ring** (2009) by Alison Pitt ([londonali1010](http://www.deviantart.com/londonali1010)), the CC BY-NC-SA 3.0 designs that widget descends from.
 
 Weather data is from [Open-Meteo](https://open-meteo.com).

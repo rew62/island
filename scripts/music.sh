@@ -2,9 +2,10 @@
 # Player state, cover art and controls for the island. Always run detached.
 #   music.sh poll                                    -> $CACHE/music.state
 #   music.sh art GEN KIND LOCATION RAWTITLE          -> $CACHE/cover-GEN.png (+ .album)
-#   music.sh ctl audacious|pianobar prev|play|next
+#   music.sh ctl audacious|pianobar|mpris prev|play|next [PLAYER]
 CACHE="$HOME/.cache/conky-island"
 PIANO="$HOME/.config/pianobar"
+TAB=$(printf '\t')
 mkdir -p "$CACHE"
 
 poll() {
@@ -21,6 +22,12 @@ poll() {
                 current-song-tuple-data artist current-song-tuple-data album \
                 current-song-length-seconds current-song-output-length-seconds \
                 current-song-filename 2>/dev/null
+        fi
+        # Every other player that speaks MPRIS (Spotify, browsers, VLC...), one
+        # line each. Audacious is read above, with more detail about streams.
+        if command -v playerctl >/dev/null; then
+            echo mpris
+            timeout 3 playerctl -a -i audacious metadata --format "{{playerInstance}}$TAB{{status}}$TAB{{title}}$TAB{{artist}}$TAB{{album}}$TAB{{mpris:length}}$TAB{{position}}$TAB{{mpris:artUrl}}$TAB{{xesam:url}}" 2>/dev/null
         fi
     } >"$tmp"
     mv -f "$tmp" "$CACHE/music.state"
@@ -76,11 +83,24 @@ art() {
                     grep -iE '/(cover|folder|front|album|albumart)\.(jpe?g|png)$' | head -n1)
             fi
             [ -f "$found" ] && make_png "$found" ;;
+        mpris)
+            case "$where" in
+                file://*)
+                    found=$(python3 -I -c 'import sys,urllib.parse as u; print(u.unquote(sys.argv[1][7:]))' "$where")
+                    [ -f "$found" ] && make_png "$found" ;;
+                https://*)
+                    dl="$CACHE/cover-$gen.download"
+                    curl -s -f -m 10 "$where" -o "$dl" && make_png "$dl"
+                    rm -f "$dl" ;;
+            esac ;;
     esac
 }
 
 ctl() {
-    if [ "$1" = audacious ]; then
+    if [ "$1" = mpris ]; then
+        case "$2" in prev) action=previous ;; play) action=play-pause ;; next) action=next ;; *) exit 0 ;; esac
+        [ -n "$3" ] && timeout 3 playerctl -p "$3" "$action"
+    elif [ "$1" = audacious ]; then
         case "$2" in
             prev) audtool playlist-reverse ;; play) audtool playback-playpause ;; next) audtool playlist-advance ;;
         esac

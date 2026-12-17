@@ -19,7 +19,7 @@ D.font, D.medium, D.semibold = S.font, S.font .. " Medium", S.font .. " SemiBold
 theme.setup(D, S, DIR, CACHE)
 system.setup(D, S)
 weather.setup(D, S, DIR, CACHE)
-music.setup(D, DIR, CACHE)
+music.setup(D, DIR, CACHE, S)
 
 -- Sizes in units; the window is WIN_W wide, set in island.conf.
 local WIN_W, TOP = 504, 4
@@ -207,10 +207,10 @@ function conky_island()
   system.sample(now, dt)
   theme.update(now, TITLE)
   if S.network_dots then update_dots(dt) end
-  if open then music.update(now) end
+  if open then music.update(now, view == 4 and scroll == view) end
 
   local moving = amount ~= (open and 1 or 0) or scroll ~= view
-  if moving then set_rate(FAST)
+  if moving or open and view == 4 and music.live(now) then set_rate(FAST)   -- also while the bars follow the sound
   elseif open and view >= 3 then set_rate(WEATHER_RATE)      -- the icon and the equalizer move
   else set_rate(REST) end
 
