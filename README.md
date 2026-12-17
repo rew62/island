@@ -120,7 +120,7 @@ Auto-close after the mouse leaves is currently off. To turn it on, uncomment the
 
 - **GPU:** usage is read from `gpu_busy_percent`, which the amdgpu driver provides. Other cards show "n/a".
 - **Pianobar:** track details come from `~/.cache/conky/pianobar-widget.status`, written by the bridge script in WindingRingsColorPianobar, which must be running. The buttons need a control FIFO at `~/.config/pianobar/ctl`. Pianobar has no "previous".
-- **Network use:** weather comes from [Open-Meteo](https://open-meteo.com). With `location = "auto"`, an IP lookup service (ipinfo.io, or ipapi.co or ip-api.com as fallbacks) is also contacted. With `units = "auto"` and coordinates as the location, so is bigdatacloud.net, to find the country. Radio Paradise is contacted only while one of its streams plays and the card is open.
+- **Network use:** weather comes from [Open-Meteo](https://open-meteo.com). With `location = "auto"`, an IP lookup service (ipinfo.io, or ipapi.co as a fallback, both over HTTPS) is also contacted. With `units = "auto"` and coordinates as the location, so is bigdatacloud.net, to find the country. Radio Paradise is contacted only while one of its streams plays and the card is open.
 - **Cache and logs:** `~/.cache/conky-island`. Look in `island.log` and `mirage.log` there if something is wrong.
 
 ## Files
@@ -141,7 +141,7 @@ Auto-close after the mouse leaves is currently off. To turn it on, uncomment the
 
 This project builds on other people's work:
 
-- **Conky-Mirage** by [alexsson](https://github.com/alexsson-xexpanderx), from [Conky-themes](https://github.com/alexsson-xexpanderx/Conky-themes). `scripts/mirage.py` comes from it, modified here for automatic units and languages, and the weather icons, shapes, text helpers and system readings in `lib/draw.lua` and `lib/system.lua` are adapted from it. No licence was found in that repository (checked December 2026), so its author keeps all rights.
+- **Conky-Mirage** by [alexsson](https://github.com/alexsson-xexpanderx), from [Conky-themes](https://github.com/alexsson-xexpanderx/Conky-themes). `scripts/mirage.py` comes from it, modified here for automatic units and languages, and the weather icons, shapes, text helpers and system readings in `lib/draw.lua` and `lib/system.lua` are adapted from it. Its author gave permission to publish this modified version (December 2026). That repository has no licence, so its author keeps all other rights.
 - **WindingRingsColorPianobar** by [Wolvrik](https://github.com/wolvrik-v1), from [conky-configs](https://github.com/wolvrik-v1/conky-configs). The music view (`lib/music.lua`, `scripts/music.sh`) is adapted from a version of it extended by rew62 with Audacious and Radio Paradise support. Most of that repository is MIT, but its author releases this widget's Lua under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/): credit, non-commercial use only, and share adaptations under the same terms.
 - **Air Clock** and **Ring** (2009) by Alison Pitt ([londonali1010](http://www.deviantart.com/londonali1010)), the CC BY-NC-SA 3.0 designs that widget descends from.
 

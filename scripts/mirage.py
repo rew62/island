@@ -579,8 +579,10 @@ def find_wallpaper(setting, screen_index, monitor):
 # palette and glass
 # --------------------------------------------------------------------------
 
-def fitted_screen(Image, wallpaper, width, height):
-    """The wallpaper as the desktop draws it on a width x height monitor."""
+def fitted_screen(Image, wallpaper, width, height, fast=False):
+    """The wallpaper as the desktop draws it on a width x height monitor.
+    `fast` trades resampling quality for speed, for when only averages are used."""
+    resample = Image.BILINEAR if fast else Image.LANCZOS
     if "solid" in wallpaper:
         return Image.new("RGB", (width, height), tuple(int(c * 255) for c in wallpaper["solid"]))
     source = wallpaper["path"]
@@ -599,12 +601,12 @@ def fitted_screen(Image, wallpaper, width, height):
     background = tuple(int(c * 255) for c in wallpaper.get("background", (0, 0, 0)))
     fill = wallpaper.get("fill", "crop")
     if fill == "stretch":
-        return img.resize((width, height), Image.LANCZOS)
+        return img.resize((width, height), resample)
     if fill == "crop":
         scale = max(width / iw, height / ih)
         bw, bh = width / scale, height / scale
         box = ((iw - bw) / 2, (ih - bh) / 2, (iw + bw) / 2, (ih + bh) / 2)
-        return img.resize((width, height), Image.LANCZOS, box=box)
+        return img.resize((width, height), resample, box=box)
     canvas = Image.new("RGB", (width, height), background)
     if fill == "tile":
         for ty in range(0, height, ih):
@@ -613,7 +615,7 @@ def fitted_screen(Image, wallpaper, width, height):
         return canvas
     if fill == "fit":
         scale = min(width / iw, height / ih)
-        img = img.resize((max(1, round(iw * scale)), max(1, round(ih * scale))), Image.LANCZOS)
+        img = img.resize((max(1, round(iw * scale)), max(1, round(ih * scale))), resample)
     canvas.paste(img, ((width - img.size[0]) // 2, (height - img.size[1]) // 2))
     return canvas
 
@@ -827,7 +829,8 @@ def render_theme(args, wallpaper, monitor, window, tiles, cache):
 
     os.environ["MIRAGE_CACHE"] = cache
     s = args.scale
-    screen = fitted_screen(Image, wallpaper, monitor["w"], monitor["h"])
+    glass = bool(tiles or parse_tiles(args.strip))
+    screen = fitted_screen(Image, wallpaper, monitor["w"], monitor["h"], fast=not glass)
 
     # The wallpaper behind the window, with room around it for the blur to
     # draw from. Pillow's blur extends edge pixels, which is exactly what the
@@ -843,14 +846,6 @@ def render_theme(args, wallpaper, monitor, window, tiles, cache):
     under = Image.new("RGB", (window["w"], window["h"]))
     under.paste(region, (-ox, -oy))
 
-    # Blur at half size: smoother, and a quarter of the work.
-    half = region.resize((max(1, region.size[0] // 2), max(1, region.size[1] // 2)), Image.BILINEAR)
-    half = half.filter(ImageFilter.GaussianBlur(blur / 2))
-    blurred = half.resize(region.size, Image.BICUBIC)
-    blurred = ImageEnhance.Color(blurred).enhance(args.vibrancy)
-    frosted = Image.new("RGB", (window["w"], window["h"]))
-    frosted.paste(blurred, (-ox, -oy))
-
     # Light or dark glass: decided by what is actually behind the widget.
     local = under.resize((64, max(1, round(64 * window["h"] / max(window["w"], 1)))), Image.BOX)
     pixels = flat(local)
@@ -865,6 +860,22 @@ def render_theme(args, wallpaper, monitor, window, tiles, cache):
     colors = cluster_colors(Image, screen)
     palette = build_palette(colors, local_lab, dark, hexcolor(args.accent) if args.accent != "auto" else None,
                             reason)
+    # The island draws its own body and reads only the mode, so unless panes
+    # were asked for there is no glass, shadow or backdrop to render.
+    if not glass:
+        theme = dict(palette)
+        theme.update({"glass": False, "tiles": [], "wallpaper": wallpaper.get("path") or "solid colour",
+                      "source": wallpaper.get("source", ""), "id": int(time.time() * 1000) % 2_000_000_000})
+        return theme
+
+    # Blur at half size: smoother, and a quarter of the work.
+    half = region.resize((max(1, region.size[0] // 2), max(1, region.size[1] // 2)), Image.BILINEAR)
+    half = half.filter(ImageFilter.GaussianBlur(blur / 2))
+    blurred = half.resize(region.size, Image.BICUBIC)
+    blurred = ImageEnhance.Color(blurred).enhance(args.vibrancy)
+    frosted = Image.new("RGB", (window["w"], window["h"]))
+    frosted.paste(blurred, (-ox, -oy))
+
     ink, tint = palette["ink"], palette["tint"]
 
     # How dark (or, on light glass, how pale) each tile has to be. Text must
@@ -1243,8 +1254,7 @@ def locate(spec, state, language="en"):
         for url, parse in (
                 ("https://ipinfo.io/json", lambda d: (*d["loc"].split(","), d.get("city"), d.get("country"))),
                 ("https://ipapi.co/json/", lambda d: (d["latitude"], d["longitude"], d.get("city"),
-                                                      d.get("country_code"))),
-                ("http://ip-api.com/json/", lambda d: (d["lat"], d["lon"], d.get("city"), d.get("countryCode")))):
+                                                      d.get("country_code")))):
             try:
                 lat, lon, city, country = parse(fetch_json(url, timeout=8))
                 place = {"lat": float(lat), "lon": float(lon), "name": city or "", "country": country or ""}
